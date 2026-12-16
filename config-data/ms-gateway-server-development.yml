@@ -23,6 +23,7 @@ spring:
                   - Content-Type
                   - Authorization
                   - X-Request-Id
+                  - X-Client
                 exposedHeaders:
                   - X-Gateway
                 allowCredentials: true
