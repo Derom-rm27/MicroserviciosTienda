@@ -10,6 +10,8 @@ Aplicación local de categorías, productos, clientes y pedidos. El backend usa 
 4. Inicia los servicios en el orden de la tabla. Para probar Catálogo desde Postman basta con llegar hasta la tercera fila.
 5. Para usar Angular, entra a `frontend/ms-frontend`, ejecuta `npm ci` y `npm start`, y abre [localhost:4200](http://localhost:4200/).
 
+Config Server descarga `config-data` desde GitHub en la rama `main`. Necesita acceso a GitHub al arrancar. Para aplicar un cambio de configuración, publícalo en esa rama y reinicia el servicio que consume el YAML. `MANUFACTURA_CONFIG_GIT_URI` permite indicar otro repositorio.
+
 | Servicio | Clase de arranque | Puerto | Base |
 | --- | --- | --- | --- |
 | Config Server | `MsConfigServerApplication` | 7070 | |

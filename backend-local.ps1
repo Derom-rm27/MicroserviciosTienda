@@ -172,13 +172,11 @@ try {
     }
 
     $config = Import-Clixml -LiteralPath $configFile
-    $configPath = (Join-Path $PSScriptRoot 'config-data') + [IO.Path]::DirectorySeparatorChar
     $comunes = @{
         MANUFACTURA_CONFIG_USER = $config.UserName
         MANUFACTURA_CONFIG_PASSWORD = $config.GetNetworkCredential().Password
         MANUFACTURA_CONFIG_URL = 'http://127.0.0.1:7070'
     }
-    $configVariables = $comunes + @{ MANUFACTURA_CONFIG_LOCATION = ([uri]$configPath).AbsoluteUri }
     $basico = [Text.Encoding]::UTF8.GetBytes("$($config.UserName):$($config.GetNetworkCredential().Password)")
     $cabecerasConfig = @{ Authorization = 'Basic ' + [Convert]::ToBase64String($basico) }
 
@@ -189,7 +187,6 @@ try {
             $variables = $comunes
             $cabeceras = @{}
             if ($nombre -eq 'ms-config-server') {
-                $variables = $configVariables
                 $cabeceras = $cabecerasConfig
             } elseif ($nombre -in 'ms-catalogo-service', 'ms-catalogo-service-8082') {
                 $catalogo = Import-Clixml -LiteralPath (Join-Path $credenciales 'catalogo.xml')

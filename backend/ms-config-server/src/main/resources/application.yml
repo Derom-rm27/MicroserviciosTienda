@@ -5,15 +5,15 @@ server:
 spring:
   application:
     name: ms-config-server
-  profiles:
-    active: native
   cloud:
     config:
       server:
         accept-empty: false
-        native:
-          search-locations: "${MANUFACTURA_CONFIG_LOCATION:file:./config-data/}"
-          add-label-locations: false
+        git:
+          uri: ${MANUFACTURA_CONFIG_GIT_URI:https://github.com/Derom-rm27/MicroserviciosTienda.git}
+          default-label: main
+          search-paths: config-data
+          clone-on-start: true
   security:
     user:
       name: ${MANUFACTURA_CONFIG_USER:manufactura}
