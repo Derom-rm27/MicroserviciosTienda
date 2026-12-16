@@ -1,0 +1,30 @@
+<header class="site-header">
+  <div class="header-inner">
+    <a routerLink="/categorias" class="brand">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span>Manufactura</span>
+    </a>
+    <nav aria-label="Secciones">
+      <a routerLink="/categorias" routerLinkActive="active" ariaCurrentWhenActive="page">Categorías</a>
+      <a routerLink="/productos" routerLinkActive="active" ariaCurrentWhenActive="page">Productos</a>
+      <a routerLink="/clientes" routerLinkActive="active" ariaCurrentWhenActive="page">Clientes</a>
+      <a routerLink="/pedidos" routerLinkActive="active" ariaCurrentWhenActive="page">Pedidos</a>
+    </nav>
+  </div>
+  @if (carga.cargando()) {
+    <div class="request-progress" role="status">
+      <span>Cargando…</span>
+    </div>
+  }
+</header>
+
+<main class="page-container">
+  <router-outlet />
+</main>
+
+@if (notificaciones.actual(); as aviso) {
+  <aside class="notice" [class.notice-error]="aviso.tipo === 'error'">
+    <p [attr.role]="aviso.tipo === 'error' ? 'alert' : 'status'">{{ aviso.mensaje }}</p>
+    <button type="button" aria-label="Cerrar aviso" (click)="notificaciones.cerrar()">×</button>
+  </aside>
+}

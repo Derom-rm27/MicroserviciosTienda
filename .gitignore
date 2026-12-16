@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+.env
+.env.*
+!.env.example
+*.msi
+CHAT_COMPARTIDO.md

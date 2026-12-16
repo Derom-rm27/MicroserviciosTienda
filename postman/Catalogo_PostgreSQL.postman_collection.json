@@ -1,0 +1,193 @@
+{
+  "info": {
+    "name": "Manufactura · Catálogo directo",
+    "description": "CRUD directo contra Catálogo, sin Gateway. Ejecuta la colección completa para limpiar el registro temporal.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "catalogoUrl",
+      "value": "http://127.0.0.1:8081"
+    },
+    {
+      "key": "nombre",
+      "value": "Categoría prueba IntelliJ"
+    },
+    {
+      "key": "id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Crear categoría",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set('nombre', 'Catálogo Postman ' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Datos esperados', () => {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.id).to.be.a('number');",
+              "  pm.expect(data.nombre).to.eql(pm.collectionVariables.get('nombre'));",
+              "  pm.collectionVariables.set('id', data.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"{{nombre}}\"\n}"
+        },
+        "url": "{{catalogoUrl}}/categoria"
+      }
+    },
+    {
+      "name": "Consultar por ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Datos esperados', () => {",
+              "  pm.expect(pm.response.json().nombre).to.eql(pm.collectionVariables.get('nombre'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{catalogoUrl}}/categoria/{{id}}"
+      }
+    },
+    {
+      "name": "Listar categorías",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Datos esperados', () => {",
+              "  pm.expect(pm.response.json().some(category => category.id === Number(pm.collectionVariables.get('id')))).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{catalogoUrl}}/categoria"
+      }
+    },
+    {
+      "name": "Actualizar categoría",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Datos esperados', () => {",
+              "  pm.expect(pm.response.json().nombre).to.eql(pm.collectionVariables.get('nombre') + ' actualizada');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"{{nombre}} actualizada\"\n}"
+        },
+        "url": "{{catalogoUrl}}/categoria/{{id}}"
+      }
+    },
+    {
+      "name": "Consultar cambio guardado",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Datos esperados', () => {",
+              "  pm.expect(pm.response.json().nombre).to.eql(pm.collectionVariables.get('nombre') + ' actualizada');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{catalogoUrl}}/categoria/{{id}}"
+      }
+    },
+    {
+      "name": "Eliminar categoría",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{catalogoUrl}}/categoria/{{id}}"
+      }
+    },
+    {
+      "name": "Confirmar eliminación",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{catalogoUrl}}/categoria/{{id}}"
+      }
+    }
+  ]
+}

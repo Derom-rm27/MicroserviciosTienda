@@ -1,0 +1,121 @@
+<div class="page-heading">
+  <h1>Productos</h1>
+  <p>Administra los nombres, precios y categorías del catálogo.</p>
+</div>
+
+<div class="crud-layout">
+  <section class="panel table-panel" aria-labelledby="lista-productos" [attr.aria-busy]="estado() === 'cargando'">
+    <header class="panel-heading">
+      <div>
+        <h2 id="lista-productos">Productos registrados</h2>
+        @if (estado() === 'listo') {
+          <p>{{ productos().length }} {{ productos().length === 1 ? 'producto' : 'productos' }}</p>
+        }
+      </div>
+      <button class="button button-secondary" type="button" [disabled]="ocupado() || estadoCategorias() === 'cargando'" (click)="refrescar()">
+        Actualizar lista
+      </button>
+    </header>
+    @if (estado() === 'error') {
+      <p class="table-message">No se pudo cargar la lista de productos.</p>
+    } @else if (estado() === 'cargando' && productos().length === 0) {
+      <p class="table-message">Cargando productos…</p>
+    } @else if (productos().length === 0) {
+      <p class="table-message">Aún no hay productos.</p>
+    } @else {
+      <div class="table-scroll">
+        <table class="product-table">
+          <thead>
+            <tr>
+              <th scope="col" class="id-column">ID</th><th scope="col">Nombre</th><th scope="col">Precio</th>
+              <th scope="col">Categoría</th><th scope="col" class="actions-column">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (producto of productos(); track producto.id) {
+              <tr>
+                <td class="id-column">{{ producto.id }}</td>
+                <th scope="row" class="record-name">{{ producto.nombre }}</th>
+                <td class="price-column">{{ producto.precio | currency: 'PEN' }}</td>
+                <td>
+                  @if (producto.categoria?.nombre === 'Servicio no disponible') {
+                    <span class="category-unavailable">Servicio no disponible</span>
+                  } @else {
+                    {{ producto.categoria?.nombre ?? 'Categoría #' + producto.categoriaId }}
+                  }
+                </td>
+                <td class="actions-column">
+                  <div class="row-actions">
+                    <button type="button" class="button button-text" [disabled]="ocupado()" [attr.aria-label]="'Editar ' + producto.nombre" (click)="editar(producto)">Editar</button>
+                    <button type="button" class="button button-text button-text-danger" [disabled]="ocupado()" [attr.aria-label]="'Eliminar ' + producto.nombre" (click)="porEliminar.set(producto)">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="panel form-panel" aria-labelledby="formulario-producto">
+    <h2 id="formulario-producto">{{ editando() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <div class="field">
+        <label for="producto-nombre">Nombre</label>
+        <input #campoNombre id="producto-nombre" type="text" formControlName="nombre" maxlength="255" autocomplete="off"
+          [attr.aria-invalid]="formulario.controls.nombre.touched && formulario.controls.nombre.invalid || null"
+          [attr.aria-describedby]="formulario.controls.nombre.touched && formulario.controls.nombre.invalid ? 'producto-nombre-error' : null" />
+        @if (formulario.controls.nombre.touched && formulario.controls.nombre.invalid) {
+          <p id="producto-nombre-error" class="field-error">Escribe un nombre de hasta 255 caracteres.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="producto-precio">Precio</label>
+        <div class="input-prefix">
+          <span aria-hidden="true">S/</span>
+          <input id="producto-precio" type="number" min="0" step="0.01" inputmode="decimal" formControlName="precio"
+            [attr.aria-invalid]="formulario.controls.precio.touched && formulario.controls.precio.invalid || null"
+            [attr.aria-describedby]="formulario.controls.precio.touched && formulario.controls.precio.invalid ? 'producto-precio-error' : null" />
+        </div>
+        @if (formulario.controls.precio.touched && formulario.controls.precio.invalid) {
+          <p id="producto-precio-error" class="field-error">Ingresa un precio desde S/ 0 con hasta dos decimales.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="producto-categoria">Categoría</label>
+        <select id="producto-categoria" formControlName="categoriaId"
+          [attr.aria-invalid]="formulario.controls.categoriaId.touched && formulario.controls.categoriaId.invalid || null"
+          [attr.aria-describedby]="formulario.controls.categoriaId.touched && formulario.controls.categoriaId.invalid ? 'producto-categoria-error' : null">
+          <option [ngValue]="null" disabled>Selecciona una categoría</option>
+          @if (categoriaFueraDeLista(); as id) {
+            <option [ngValue]="id">Categoría #{{ id }} (no disponible)</option>
+          }
+          @for (categoria of categorias(); track categoria.id) {
+            <option [ngValue]="categoria.id">{{ categoria.nombre }}</option>
+          }
+        </select>
+        @if (formulario.controls.categoriaId.touched && formulario.controls.categoriaId.invalid) {
+          <p id="producto-categoria-error" class="field-error">Selecciona una categoría.</p>
+        } @else if (estadoCategorias() === 'error') {
+          <p class="field-hint">Las categorías no están disponibles.</p>
+        } @else if (estadoCategorias() === 'listo' && categorias().length === 0) {
+          <p class="field-hint"><a routerLink="/categorias">Crea una categoría</a> para registrar un producto.</p>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="button button-primary" [disabled]="ocupado()">{{ editando() ? 'Guardar cambios' : 'Guardar producto' }}</button>
+        @if (editando()) {
+          <button type="button" class="button button-secondary" [disabled]="ocupado()" (click)="limpiar()">Cancelar</button>
+        }
+      </div>
+    </form>
+  </section>
+</div>
+
+@if (porEliminar(); as producto) {
+  <app-confirmar-eliminacion [nombre]="producto.nombre" (confirmar)="eliminar()" (cancelar)="porEliminar.set(null)" />
+}

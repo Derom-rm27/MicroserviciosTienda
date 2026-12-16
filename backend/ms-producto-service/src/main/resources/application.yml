@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: ms-producto-service
+  profiles:
+    active: development
+  config:
+    import: "configserver:${MANUFACTURA_CONFIG_URL:http://127.0.0.1:7070}"
+  cloud:
+    config:
+      username: ${MANUFACTURA_CONFIG_USER:manufactura}
+      password: ${MANUFACTURA_CONFIG_PASSWORD}

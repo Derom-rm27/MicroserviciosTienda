@@ -1,0 +1,26 @@
+server:
+  address: 127.0.0.1
+  port: 7070
+
+spring:
+  application:
+    name: ms-config-server
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        accept-empty: false
+        native:
+          search-locations: "${MANUFACTURA_CONFIG_LOCATION:file:./config-data/}"
+          add-label-locations: false
+  security:
+    user:
+      name: ${MANUFACTURA_CONFIG_USER:manufactura}
+      password: ${MANUFACTURA_CONFIG_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

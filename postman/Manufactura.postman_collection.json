@@ -1,0 +1,698 @@
+{
+  "info": {
+    "name": "Manufactura · CRUD local",
+    "description": "Pruebas de CORS y CRUD de Categorías y Productos a través del Gateway. Ejecuta la colección en orden para crear y eliminar sus propios datos de prueba.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "origen",
+      "value": "http://localhost:4200"
+    },
+    {
+      "key": "marca",
+      "value": ""
+    },
+    {
+      "key": "categoriaId",
+      "value": ""
+    },
+    {
+      "key": "productoId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "CORS",
+      "item": [
+        {
+          "name": "Preflight de Productos",
+          "request": {
+            "method": "OPTIONS",
+            "url": "{{baseUrl}}/producto",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST",
+                "type": "text"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "content-type,x-request-id,x-client",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Origen local autorizado\", () => pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql(pm.collectionVariables.get('origen')));",
+                  "pm.test(\"Permite los encabezados del interceptor\", () => pm.expect(pm.response.headers.get('Access-Control-Allow-Headers').toLowerCase()).to.include('x-request-id').and.to.include('x-client'));",
+                  "pm.test(\"Método POST permitido\", () => pm.expect(pm.response.headers.get('Access-Control-Allow-Methods')).to.include('POST'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Origen fuera de la lista",
+          "request": {
+            "method": "OPTIONS",
+            "url": "{{baseUrl}}/producto",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "http://127.0.0.1:4201",
+                "type": "text"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST",
+                "type": "text"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "content-type,x-request-id,x-client",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cabecera fuera de la lista",
+          "request": {
+            "method": "OPTIONS",
+            "url": "{{baseUrl}}/producto",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST",
+                "type": "text"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "x-no-autorizado",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CRUD integrado",
+      "item": [
+        {
+          "name": "Crear categoría",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/categoria",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Categoría {{marca}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('categoriaId');",
+                  "pm.collectionVariables.unset('productoId');",
+                  "pm.collectionVariables.set('marca', 'Postman-' + pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('categoriaId', pm.response.json().id);",
+                  "pm.test(\"La categoría obtuvo un ID\", () => pm.expect(pm.response.json().id).to.be.a('number'));",
+                  "pm.test(\"Respuesta del Gateway\", () => pm.expect(pm.response.headers.get('X-Gateway')).to.eql('ms-gateway-server'));",
+                  "pm.test(\"El navegador puede leer X-Gateway\", () => pm.expect(pm.response.headers.get('Access-Control-Expose-Headers').toLowerCase()).to.include('x-gateway'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar categorías",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categoria",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"El listado incluye la categoría\", () => pm.expect(pm.response.json().some(({id}) => id === Number(pm.collectionVariables.get('categoriaId')))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar categoría",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categoria/{{categoriaId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nombre creado\", () => pm.expect(pm.response.json().nombre).to.eql('Categoría ' + pm.collectionVariables.get('marca')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar categoría",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/categoria/{{categoriaId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Categoría editada {{marca}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nombre actualizado\", () => pm.expect(pm.response.json().nombre).to.eql('Categoría editada ' + pm.collectionVariables.get('marca')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear producto",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/producto",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Producto {{marca}}\",\"precio\":1800.00,\"categoriaId\":{{categoriaId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('productoId', pm.response.json().id);",
+                  "pm.test(\"El producto obtuvo un ID\", () => pm.expect(pm.response.json().id).to.be.a('number'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar productos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/producto",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Producto y categoría disponibles\", () => pm.expect(pm.response.json().some(p => p.id === Number(pm.collectionVariables.get('productoId')) && p.categoria?.id === Number(pm.collectionVariables.get('categoriaId')))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar producto",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/producto/{{productoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Categoría enriquecida por Feign\", () => pm.expect(pm.response.json().categoria.nombre).to.eql('Categoría editada ' + pm.collectionVariables.get('marca')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar producto",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/producto/{{productoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Producto editado {{marca}}\",\"precio\":1899.50,\"categoriaId\":{{categoriaId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Precio actualizado\", () => pm.expect(pm.response.json().precio).to.eql(1899.50));",
+                  "pm.test(\"Nombre actualizado\", () => pm.expect(pm.response.json().nombre).to.eql('Producto editado ' + pm.collectionVariables.get('marca')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar precio negativo",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/producto/{{productoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Producto editado {{marca}}\",\"precio\":-1,\"categoriaId\":{{categoriaId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar producto de prueba",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/producto/{{productoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comprobar eliminación del producto",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/producto/{{productoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar categoría de prueba",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/categoria/{{categoriaId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comprobar eliminación de la categoría",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categoria/{{categoriaId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

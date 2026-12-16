@@ -1,0 +1,16 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  datasource:
+    url: "${MANUFACTURA_CATALOGO_JDBC_URL:jdbc:postgresql://127.0.0.1:5432/ms_catalogo}"
+    username: ${MANUFACTURA_CATALOGO_DB_USER}
+    password: ${MANUFACTURA_CATALOGO_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+springdoc:
+  swagger-ui:
+    path: /doc/swagger-ui.html

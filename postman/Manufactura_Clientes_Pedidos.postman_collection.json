@@ -1,0 +1,1339 @@
+{
+  "info": {
+    "name": "Manufactura · Clientes y Pedidos",
+    "description": "Ejecuta la colección en orden con Newman o Postman. Crea datos sintéticos, prueba ambos CRUD, valida OpenFeign con Actuator y retira sus registros al final.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "origen",
+      "value": "http://localhost:4200"
+    },
+    {
+      "key": "pedidoDirecto",
+      "value": "http://127.0.0.1:8085"
+    },
+    {
+      "key": "marca",
+      "value": ""
+    },
+    {
+      "key": "dni",
+      "value": ""
+    },
+    {
+      "key": "inicio",
+      "value": ""
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "productoA",
+      "value": ""
+    },
+    {
+      "key": "productoB",
+      "value": ""
+    },
+    {
+      "key": "pedidoId",
+      "value": ""
+    },
+    {
+      "key": "categoriaId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Preparación",
+      "item": [
+        {
+          "name": "Crear categoría temporal",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/categoria",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Categoría {{marca}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for (const key of ['categoriaId', 'clienteId', 'productoA', 'productoB', 'pedidoId']) pm.collectionVariables.unset(key);",
+                  "pm.collectionVariables.set('marca', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('dni', String(Math.floor(Math.random() * 100000000)).padStart(8, '0'));",
+                  "pm.collectionVariables.set('inicio', new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('categoriaId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear primer producto",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/producto",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Producto A {{marca}}\",\"precio\":125.5,\"categoriaId\":{{categoriaId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('productoA', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear segundo producto",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/producto",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Producto B {{marca}}\",\"precio\":63.75,\"categoriaId\":{{categoriaId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('productoB', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Guía 5 · Clientes",
+      "item": [
+        {
+          "name": "Crear cliente",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/cliente",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dni\":\"{{dni}}\",\"nombres\":\"Cliente inicial {{marca}}\",\"apellidos\":\"Verificación\",\"telefono\":\"900000001\",\"correo\":\"cliente.{{marca}}@example.com\",\"direccion\":\"Juliaca\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('clienteId', pm.response.json().id);",
+                  "pm.test(\"DNI conserva su formato\", () => pm.expect(pm.response.json().dni).to.eql(pm.collectionVariables.get('dni')));",
+                  "pm.test(\"Pasa por Gateway\", () => pm.expect(pm.response.headers.get('X-Gateway')).to.eql('ms-gateway-server'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cliente",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Incluye al cliente creado\", () => pm.expect(pm.response.json().some(c => c.id === Number(pm.collectionVariables.get('clienteId')))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar cliente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cliente/{{clienteId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Teléfono persistido\", () => pm.expect(pm.response.json().telefono).to.eql('900000001'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar DNI duplicado",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/cliente",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dni\":\"{{dni}}\",\"nombres\":\"Duplicado {{marca}}\",\"apellidos\":\"Verificación\",\"telefono\":\"900000001\",\"correo\":\"cliente.{{marca}}@example.com\",\"direccion\":\"Juliaca\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar un DNI con formato inválido",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/cliente",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dni\":\"1234\",\"nombres\":\"Inválido {{marca}}\",\"apellidos\":\"Verificación\",\"telefono\":\"900000001\",\"correo\":\"cliente.{{marca}}@example.com\",\"direccion\":\"Juliaca\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar cliente",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/cliente/{{clienteId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dni\":\"{{dni}}\",\"nombres\":\"Cliente editado {{marca}}\",\"apellidos\":\"Verificación\",\"telefono\":\"900000001\",\"correo\":\"cliente.{{marca}}@example.com\",\"direccion\":\"Juliaca\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nombre actualizado\", () => pm.expect(pm.response.json().nombres).to.eql('Cliente editado ' + pm.collectionVariables.get('marca')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Guía 6 · Pedidos y OpenFeign",
+      "item": [
+        {
+          "name": "Rechazar un cliente inexistente",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pedido",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":2147483647,\"productoId\":{{productoA}},\"cantidad\":2,\"estado\":\"PENDIENTE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar un producto inexistente",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pedido",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":{{clienteId}},\"productoId\":2147483647,\"cantidad\":2,\"estado\":\"PENDIENTE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rechazar cantidad cero",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pedido",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":{{clienteId}},\"productoId\":{{productoA}},\"cantidad\":0,\"estado\":\"PENDIENTE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear pedido con las dos referencias",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/pedido",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":{{clienteId}},\"productoId\":{{productoA}},\"cantidad\":2,\"estado\":\"PENDIENTE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('pedidoId', pm.response.json().id);",
+                  "pm.test(\"Nombre de Cliente devuelto por Feign\", () => pm.expect(pm.response.json().cliente.nombres).to.eql('Cliente editado ' + pm.collectionVariables.get('marca')));",
+                  "pm.test(\"Nombre de Producto devuelto por Feign\", () => pm.expect(pm.response.json().producto.nombre).to.eql('Producto A ' + pm.collectionVariables.get('marca')));",
+                  "pm.test(\"Precio unitario registrado\", () => pm.expect(pm.response.json().precioUnitario).to.eql(125.5));",
+                  "pm.test(\"Total calculado en el servidor\", () => pm.expect(pm.response.json().total).to.eql(251));",
+                  "pm.test(\"Estado inicial\", () => pm.expect(pm.response.json().estado).to.eql('PENDIENTE'));",
+                  "pm.test(\"Pasa por Gateway\", () => pm.expect(pm.response.headers.get('X-Gateway')).to.eql('ms-gateway-server'));",
+                  "pm.test(\"Origen de Angular permitido\", () => pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql(pm.collectionVariables.get('origen')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar pedidos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pedido",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"La lista incluye el pedido y sus dos referencias\", () => pm.expect(pm.response.json().some(p => p.id === Number(pm.collectionVariables.get('pedidoId')) && p.cliente && p.producto)).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar detalle de pedido",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pedido/{{pedidoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Fecha registrada\", () => pm.expect(pm.response.json().fecha).to.match(/^\\d{4}-\\d{2}-\\d{2}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar el nombre en Clientes",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/cliente/{{clienteId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"dni\":\"{{dni}}\",\"nombres\":\"Cliente vigente {{marca}}\",\"apellidos\":\"Verificación\",\"telefono\":\"900000001\",\"correo\":\"cliente.{{marca}}@example.com\",\"direccion\":\"Juliaca\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cambiar el precio en Productos",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/producto/{{productoA}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"Producto A vigente {{marca}}\",\"precio\":150,\"categoriaId\":{{categoriaId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer referencias actuales y precio histórico",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pedido/{{pedidoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Feign consulta el nombre vigente de Cliente\", () => pm.expect(pm.response.json().cliente.nombres).to.eql('Cliente vigente ' + pm.collectionVariables.get('marca')));",
+                  "pm.test(\"Feign consulta el nombre vigente de Producto\", () => pm.expect(pm.response.json().producto.nombre).to.eql('Producto A vigente ' + pm.collectionVariables.get('marca')));",
+                  "pm.test(\"Feign obtiene el precio vigente de Producto\", () => pm.expect(pm.response.json().producto.precio).to.eql(150));",
+                  "pm.test(\"El precio registrado permanece\", () => pm.expect(pm.response.json().precioUnitario).to.eql(125.5));",
+                  "pm.test(\"El total histórico permanece\", () => pm.expect(pm.response.json().total).to.eql(251));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar cantidad y estado manteniendo el producto",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/pedido/{{pedidoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":{{clienteId}},\"productoId\":{{productoA}},\"cantidad\":3,\"estado\":\"CONFIRMADO\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nuevo estado\", () => pm.expect(pm.response.json().estado).to.eql('CONFIRMADO'));",
+                  "pm.test(\"Conserva precio unitario\", () => pm.expect(pm.response.json().precioUnitario).to.eql(125.5));",
+                  "pm.test(\"Recalcula la cantidad al precio registrado\", () => pm.expect(pm.response.json().total).to.eql(376.5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar pedido seleccionando otro producto",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/pedido/{{pedidoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteId\":{{clienteId}},\"productoId\":{{productoB}},\"cantidad\":4,\"estado\":\"CONFIRMADO\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El precio corresponde al nuevo producto\", () => pm.expect(pm.response.json().precioUnitario).to.eql(63.75));",
+                  "pm.test(\"El total corresponde al nuevo producto\", () => pm.expect(pm.response.json().total).to.eql(255));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Evidencia de las dos llamadas Feign en Actuator",
+          "request": {
+            "method": "GET",
+            "url": "{{pedidoDirecto}}/actuator/circuitbreakerevents",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const inicio = Date.parse(pm.collectionVariables.get('inicio'));",
+                  "const eventos = pm.response.json().circuitBreakerEvents.filter(e => Date.parse(e.creationTime.replace(/\\[[^\\]]+\\]$/, '')) >= inicio);",
+                  "pm.test(\"Circuito de Cliente registra SUCCESS\", () => pm.expect(eventos.some(e => e.type === 'SUCCESS' && /ClienteFeign/.test(e.circuitBreakerName))).to.be.true);",
+                  "pm.test(\"Circuito de Producto registra SUCCESS\", () => pm.expect(eventos.some(e => e.type === 'SUCCESS' && /ProductoFeign/.test(e.circuitBreakerName))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fallback y limpieza",
+      "item": [
+        {
+          "name": "Eliminar el cliente de prueba",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/cliente/{{clienteId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar eliminación del cliente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cliente/{{clienteId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leer el pedido con referencia de cliente ausente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pedido/{{pedidoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El pedido conserva clienteId\", () => pm.expect(pm.response.json().clienteId).to.eql(Number(pm.collectionVariables.get('clienteId'))));",
+                  "pm.test(\"La referencia de cliente está ausente\", () => pm.expect(pm.response.json().cliente).to.eql(null));",
+                  "pm.test(\"La otra referencia sigue disponible\", () => pm.expect(pm.response.json().producto.id).to.eql(Number(pm.collectionVariables.get('productoB'))));",
+                  "pm.test(\"El pedido conserva el total\", () => pm.expect(pm.response.json().total).to.eql(255));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar pedido de prueba",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/pedido/{{pedidoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar eliminación del pedido",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/pedido/{{pedidoId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar primer producto de prueba",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/producto/{{productoA}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar segundo producto de prueba",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/producto/{{productoB}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar categoría de prueba",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/categoria/{{categoriaId}}",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origen}}",
+                "type": "text"
+              },
+              {
+                "key": "X-Client",
+                "value": "postman-manufactura",
+                "type": "text"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+<div class="page-heading">
+  <h1>Pedidos</h1>
+  <p>Registra pedidos de un producto y consulta su estado y total.</p>
+</div>
+
+<div class="crud-layout">
+  <section class="panel table-panel" aria-labelledby="lista-pedidos" [attr.aria-busy]="estado() === 'cargando'">
+    <header class="panel-heading">
+      <div>
+        <h2 id="lista-pedidos">Pedidos registrados</h2>
+        @if (estado() === 'listo') {
+          <p>{{ pedidos().length }} {{ pedidos().length === 1 ? 'pedido' : 'pedidos' }}</p>
+        }
+      </div>
+      <button type="button" class="button button-secondary" [disabled]="ocupado() || cargandoOpciones()" (click)="refrescar()">Actualizar lista</button>
+    </header>
+    @if (estado() === 'error') {
+      <p class="table-message">No se pudo cargar la lista de pedidos.</p>
+    } @else if (estado() === 'cargando' && pedidos().length === 0) {
+      <p class="table-message">Cargando pedidos…</p>
+    } @else if (pedidos().length === 0) {
+      <p class="table-message">Aún no hay pedidos.</p>
+    } @else {
+      <div class="table-scroll">
+        <table class="order-table">
+          <thead><tr><th scope="col">Pedido</th><th scope="col">Cliente y producto</th><th scope="col">Cantidad</th><th scope="col">Total</th><th scope="col">Estado</th><th scope="col" class="actions-column">Acciones</th></tr></thead>
+          <tbody>
+            @for (pedido of pedidos(); track pedido.id) {
+              <tr>
+                <th scope="row" class="record-name">#{{ pedido.id }}<span class="table-detail">{{ pedido.fecha | date: 'dd/MM/yyyy' }}</span></th>
+                <td>
+                  @if (pedido.cliente; as cliente) {
+                    <div>{{ cliente.nombres }} {{ cliente.apellidos }}</div>
+                  } @else {
+                    <div class="category-unavailable">Cliente #{{ pedido.clienteId }} no disponible</div>
+                  }
+                  <div class="table-detail">{{ pedido.producto?.nombre ?? 'Producto #' + pedido.productoId + ' no disponible' }}</div>
+                </td>
+                <td>{{ pedido.cantidad }}</td>
+                <td class="price-column">{{ pedido.total | currency: 'PEN' }}<span class="table-detail">{{ pedido.precioUnitario | currency: 'PEN' }} por unidad</span></td>
+                <td>{{ estados[pedido.estado] }}</td>
+                <td class="actions-column">
+                  <div class="row-actions">
+                    <button type="button" class="button button-text" [disabled]="ocupado()" [attr.aria-label]="'Editar pedido ' + pedido.id" (click)="editar(pedido)">Editar</button>
+                    <button type="button" class="button button-text button-text-danger" [disabled]="ocupado()" [attr.aria-label]="'Eliminar pedido ' + pedido.id" (click)="porEliminar.set(pedido)">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="panel form-panel" aria-labelledby="formulario-pedido">
+    <h2 id="formulario-pedido">{{ editando() ? 'Editar pedido' : 'Nuevo pedido' }}</h2>
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <div class="field">
+        <label for="pedido-cliente">Cliente</label>
+        <select id="pedido-cliente" formControlName="clienteId" [attr.aria-invalid]="formulario.controls.clienteId.touched && formulario.controls.clienteId.invalid || null">
+          <option [ngValue]="null" disabled>Selecciona un cliente</option>
+          @for (cliente of clientes() ?? []; track cliente.id) {
+            <option [ngValue]="cliente.id">{{ cliente.nombres }} {{ cliente.apellidos }} ({{ cliente.dni }})</option>
+          }
+        </select>
+        @if (formulario.controls.clienteId.touched && formulario.controls.clienteId.invalid) {
+          <p class="field-error">Selecciona un cliente.</p>
+        } @else if (clientes()?.length === 0) {
+          <p class="field-hint"><a routerLink="/clientes">Registra un cliente</a> para crear el pedido.</p>
+        } @else if (!cargandoOpciones() && clientes() === null) {
+          <p class="field-hint">Clientes no está disponible.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="pedido-producto">Producto</label>
+        <select id="pedido-producto" formControlName="productoId" [attr.aria-invalid]="formulario.controls.productoId.touched && formulario.controls.productoId.invalid || null">
+          <option [ngValue]="null" disabled>Selecciona un producto</option>
+          @for (producto of productos() ?? []; track producto.id) {
+            <option [ngValue]="producto.id">{{ producto.nombre }} ({{ producto.precio | currency: 'PEN' }})</option>
+          }
+        </select>
+        @if (formulario.controls.productoId.touched && formulario.controls.productoId.invalid) {
+          <p class="field-error">Selecciona un producto.</p>
+        } @else if (productos()?.length === 0) {
+          <p class="field-hint"><a routerLink="/productos">Registra un producto</a> para crear el pedido.</p>
+        } @else if (!cargandoOpciones() && productos() === null) {
+          <p class="field-hint">Productos no está disponible.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="pedido-cantidad">Cantidad</label>
+        <input id="pedido-cantidad" type="number" formControlName="cantidad" min="1" step="1"
+          [attr.aria-invalid]="formulario.controls.cantidad.touched && formulario.controls.cantidad.invalid || null" />
+        @if (formulario.controls.cantidad.touched && formulario.controls.cantidad.invalid) {
+          <p class="field-error">Ingresa una cantidad entera desde 1.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="pedido-estado">Estado</label>
+        <select id="pedido-estado" formControlName="estado">
+          @for (estado of opcionesEstado; track estado) {
+            <option [ngValue]="estado">{{ estados[estado] }}</option>
+          }
+        </select>
+      </div>
+
+      @if (totalEstimado() !== null) {
+        <p class="order-total"><span>Total estimado</span> <strong>{{ totalEstimado() | currency: 'PEN' }}</strong></p>
+      }
+      <div class="form-actions">
+        <button type="submit" class="button button-primary" [disabled]="ocupado() || cargandoOpciones()">{{ editando() ? 'Guardar cambios' : 'Guardar pedido' }}</button>
+        @if (editando()) {
+          <button type="button" class="button button-secondary" [disabled]="ocupado()" (click)="limpiar()">Cancelar</button>
+        }
+      </div>
+    </form>
+  </section>
+</div>
+
+@if (porEliminar(); as pedido) {
+  <app-confirmar-eliminacion [nombre]="'Pedido #' + pedido.id" (confirmar)="eliminar()" (cancelar)="porEliminar.set(null)" />
+}

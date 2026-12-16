@@ -1,0 +1,74 @@
+<div class="page-heading">
+  <h1>Categorías</h1>
+  <p>Organiza las categorías que se pueden asignar a los productos.</p>
+</div>
+
+<div class="crud-layout">
+  <section class="panel table-panel" aria-labelledby="lista-categorias" [attr.aria-busy]="estado() === 'cargando'">
+    <header class="panel-heading">
+      <div>
+        <h2 id="lista-categorias">Categorías registradas</h2>
+        @if (estado() === 'listo') {
+          <p>{{ categorias().length }} {{ categorias().length === 1 ? 'categoría' : 'categorías' }}</p>
+        }
+      </div>
+      <button class="button button-secondary" type="button" [disabled]="ocupado()" (click)="cargar()">
+        Actualizar lista
+      </button>
+    </header>
+    @if (estado() === 'error') {
+      <p class="table-message">No se pudo cargar la lista de categorías.</p>
+    } @else if (estado() === 'cargando' && categorias().length === 0) {
+      <p class="table-message">Cargando categorías…</p>
+    } @else if (categorias().length === 0) {
+      <p class="table-message">Aún no hay categorías.</p>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th scope="col" class="id-column">ID</th><th scope="col">Nombre</th><th scope="col" class="actions-column">Acciones</th></tr>
+          </thead>
+          <tbody>
+            @for (categoria of categorias(); track categoria.id) {
+              <tr>
+                <td class="id-column">{{ categoria.id }}</td>
+                <th scope="row" class="record-name">{{ categoria.nombre }}</th>
+                <td class="actions-column">
+                  <div class="row-actions">
+                    <button type="button" class="button button-text" [disabled]="ocupado()" [attr.aria-label]="'Editar ' + categoria.nombre" (click)="editar(categoria)">Editar</button>
+                    <button type="button" class="button button-text button-text-danger" [disabled]="ocupado()" [attr.aria-label]="'Eliminar ' + categoria.nombre" (click)="porEliminar.set(categoria)">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="panel form-panel" aria-labelledby="formulario-categoria">
+    <h2 id="formulario-categoria">{{ editando() ? 'Editar categoría' : 'Nueva categoría' }}</h2>
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <div class="field">
+        <label for="categoria-nombre">Nombre</label>
+        <input #campoNombre id="categoria-nombre" type="text" formControlName="nombre" maxlength="255" autocomplete="off"
+          [attr.aria-invalid]="formulario.controls.nombre.touched && formulario.controls.nombre.invalid || null"
+          [attr.aria-describedby]="formulario.controls.nombre.touched && formulario.controls.nombre.invalid ? 'categoria-nombre-error' : null" />
+        @if (formulario.controls.nombre.touched && formulario.controls.nombre.invalid) {
+          <p id="categoria-nombre-error" class="field-error">Escribe un nombre de hasta 255 caracteres.</p>
+        }
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="button button-primary" [disabled]="ocupado()">{{ editando() ? 'Guardar cambios' : 'Guardar categoría' }}</button>
+        @if (editando()) {
+          <button type="button" class="button button-secondary" [disabled]="ocupado()" (click)="limpiar()">Cancelar</button>
+        }
+      </div>
+    </form>
+  </section>
+</div>
+
+@if (porEliminar(); as categoria) {
+  <app-confirmar-eliminacion [nombre]="categoria.nombre" (confirmar)="eliminar()" (cancelar)="porEliminar.set(null)" />
+}
