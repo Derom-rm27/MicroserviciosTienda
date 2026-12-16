@@ -24,8 +24,6 @@ spring:
                   - Authorization
                   - X-Request-Id
                   - X-Client
-                exposedHeaders:
-                  - X-Gateway
                 allowCredentials: true
                 maxAge: 3600
           default-filters:
