@@ -45,10 +45,9 @@ La guía 3 indica Spring Boot 4.1.2, Spring Cloud 2025.1.4 y Springdoc 3.2.0. Ve
 
 ## Cómo activar el entorno
 
-En PowerShell, ejecuta lo siguiente al abrir una terminal para Manufactura.
+Desde la raíz del repositorio, ejecuta lo siguiente en PowerShell.
 
 ```powershell
-Set-Location 'D:\MANUFACTURA'
 . .\entorno-local.ps1
 ```
 
@@ -90,11 +89,11 @@ Set-Clipboard -Value $credencial.GetNetworkCredential().Password
 
 ## Backend de las guías 1 y 2
 
-La reconstrucción del backend se basó en el contrato de Catálogo y las referencias a infraestructura de las guías 3 y 4, junto con el chat compartido. Las guías 1 y 2 originales siguen pendientes de incorporar. El proyecto Maven [backend/pom.xml](backend/pom.xml) usa Java 17, Spring Boot 4.1.2 y Spring Cloud 2025.1.4.
+La reconstrucción inicial se basó en las guías 3 y 4 y en el chat compartido. El cotejo posterior incorpora los Word de las guías 1 y 2 y se registra en la [Guía integral de Microservicios Tienda](documentacion/Guia_Integral_Microservicios_Tienda.docx). El proyecto Maven [backend/pom.xml](backend/pom.xml) usa Java 17, Spring Boot 4.1.2, Spring Cloud 2025.1.4 y springdoc-openapi 3.2.0.
 
-El Config Server lee [config-data](config-data/) desde el sistema de archivos con el perfil `native`. Eureka, Catálogo y Gateway descargan su configuración con el perfil `development`. Catálogo y Gateway se registran en Eureka y la ruta `/categoria` usa `lb://ms-catalogo-service`. Catálogo persiste en PostgreSQL `ms_catalogo` con el usuario `manufactura_catalogo`. [Sistema de archivos en Spring Cloud Config](https://docs.spring.io/spring-cloud-config/reference/server/environment-repository/file-system-backend.html)
+El Config Server lee [config-data](config-data/) desde GitHub en la rama `main`. Eureka, Catálogo y Gateway descargan su configuración con el perfil `development`. Catálogo y Gateway se registran en Eureka y la ruta `/categoria` usa `lb://ms-catalogo-service`. Catálogo persiste en PostgreSQL `ms_catalogo` con el usuario `manufactura_catalogo`. [Backend Git de Spring Cloud Config](https://docs.spring.io/spring-cloud-config/reference/server/environment-repository/git-backend.html)
 
-Desde `D:\MANUFACTURA`, ejecuta el [script del backend](backend-local.ps1) en PowerShell. PostgreSQL debe estar activo en el puerto `5432`. El script inicia MySQL para Productos, Clientes y Pedidos.
+Desde la raíz del repositorio, ejecuta el [script del backend](backend-local.ps1) en PowerShell. PostgreSQL debe estar activo en el puerto `5432`. El script inicia MySQL para Productos, Clientes y Pedidos.
 
 ```powershell
 .\backend-local.ps1
@@ -155,7 +154,7 @@ Los logs `ms-catalogo-service.log` y `ms-catalogo-service-8082.log` indican el p
 
 El frontend [ms-frontend](frontend/ms-frontend/package.json) usa Angular 22.3.3. Incluye listas, formularios de alta y edición, y confirmación antes de eliminar en Categorías y Productos. El frontend consulta al Gateway del puerto `8080`. El selector de Productos usa las categorías disponibles y la tabla muestra la categoría que devuelve OpenFeign.
 
-Para levantar el frontend, ejecuta estos comandos en PowerShell desde `D:\MANUFACTURA`.
+Para levantar el frontend, ejecuta estos comandos en PowerShell desde la raíz del repositorio.
 
 ```powershell
 .\backend-local.ps1 -SinCompilar
@@ -173,7 +172,7 @@ El [Gateway local](config-data/ms-gateway-server-development.yml) admite los or�
 
 Puedes importar [Manufactura.postman_collection.json](postman/Manufactura.postman_collection.json) desde **Import** en Postman. Ejecuta la colección completa en orden. La variable `baseUrl` apunta al Gateway local y la colección crea y elimina sus propios registros de prueba.
 
-Desde `D:\MANUFACTURA`, la colección también se puede ejecutar con Newman, el ejecutor local de colecciones de Postman. En la verificación se ejecutaron 16 solicitudes y pasaron las 30 comprobaciones, incluidas las de CORS, ambos CRUD y los estados `400` y `404`. [Newman en la documentación de Postman](https://learning.postman.com/docs/reference/newman-cli/command-line-integration-with-newman/)
+Desde la raíz del repositorio, la colección también se puede ejecutar con Newman, el ejecutor local de colecciones de Postman. En la verificación se ejecutaron 16 solicitudes y pasaron las 30 comprobaciones, incluidas las de CORS, ambos CRUD y los estados `400` y `404`. [Newman en la documentación de Postman](https://learning.postman.com/docs/reference/newman-cli/command-line-integration-with-newman/)
 
 ```powershell
 . .\entorno-local.ps1 -SinMySQL
@@ -186,6 +185,12 @@ npx.cmd --yes newman run .\postman\Manufactura.postman_collection.json
 - Una solicitud con demora controlada mostró «Cargando…» hasta completarse. El navegador envió un UUID en `X-Request-Id` y `X-Client: ms-frontend`, leyó `X-Gateway: ms-gateway-server` y registró un preflight permitido `200` y otro rechazado `403`.
 - Con Catálogo detenido, Categorías mostró el aviso `503` y Productos siguió mostrando el registro con «Servicio no disponible». Con Gateway detenido, Angular mostró el aviso de estado `0`. Tras levantar ambos servicios volvió la categoría real en la tabla.
 - Se revisaron las vistas de escritorio y móvil. Los registros de prueba se eliminaron al terminar.
+
+### Variantes de CORS con Config Server en GitHub
+
+- Al retirar `X-Gateway` de `exposedHeaders` en `main` y reiniciar el Gateway, `GET /categoria` respondió `200`. La cabecera siguió presente en la respuesta de red y Angular registró `X-Gateway: null`.
+- Al retirar `X-Client` de `allowedHeaders`, `OPTIONS /categoria` respondió `200` con una lista que omitía `X-Client`. Chrome bloqueó la solicitud y Angular mostró el aviso de CORS con estado `0`.
+- Las dos cabeceras se restauraron en `main` y se reinició el Gateway. La [guía integral](documentacion/Guia_Integral_Microservicios_Tienda.docx) incluye las capturas y los commits de las pruebas.
 
 ## Guías 5 y 6 · Clientes y Pedidos
 
