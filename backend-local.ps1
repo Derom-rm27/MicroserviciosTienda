@@ -200,11 +200,14 @@ try {
         MANUFACTURA_CONFIG_URL = 'http://127.0.0.1:7070'
     }
     $configVariables = $comunes
-    if ($ConfiguracionLocal) {
+    if ($ConfiguracionLocal -and 'ms-config-server' -in $servicios.Keys -and !$existentes.ContainsKey('ms-config-server')) {
         $rama = & git -C $PSScriptRoot branch --show-current
         if ($LASTEXITCODE -ne 0 -or !$rama) { throw 'La configuración local necesita una rama Git activa.' }
+        $checkout = Join-Path $runtime ('config-git-' + [guid]::NewGuid().ToString('N'))
+        & git clone --quiet --single-branch --branch $rama -- $PSScriptRoot $checkout
+        if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar la copia aislada de configuración.' }
         $configVariables = $comunes + @{
-            MANUFACTURA_CONFIG_GIT_URI = ([uri]($PSScriptRoot + [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
+            MANUFACTURA_CONFIG_GIT_URI = ([uri]($checkout + [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
             MANUFACTURA_CONFIG_GIT_BRANCH = $rama
         }
     }
