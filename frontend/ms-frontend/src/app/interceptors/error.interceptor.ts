@@ -26,7 +26,7 @@ function mensajeHttp(estado: number): string {
     case 404:
       return 'Registro no encontrado';
     case 409:
-      return 'Conflicto de datos. Revisa el registro e inténtalo de nuevo';
+      return 'La operación entra en conflicto. Revisa la referencia o las existencias';
     case 503:
       return 'Servicio no disponible, intente en unos segundos';
     default:

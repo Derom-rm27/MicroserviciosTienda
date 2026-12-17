@@ -1,0 +1,37 @@
+server:
+  port: 8085
+
+spring:
+  datasource:
+    url: "${MANUFACTURA_COMPRA_JDBC_URL:jdbc:mysql://127.0.0.1:3306/ms_compra?sslMode=REQUIRED}"
+    username: ${MANUFACTURA_COMPRA_DB_USER}
+    password: ${MANUFACTURA_COMPRA_DB_PASSWORD}
+    hikari:
+      minimum-idle: 1
+  sql:
+    init:
+      mode: always
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        minimum-number-of-calls: 5
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        ignore-exceptions:
+          - feign.FeignException$NotFound
+          - feign.FeignException$Conflict
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 3s
+
+springdoc:
+  swagger-ui:
+    path: /doc/swagger-ui.html

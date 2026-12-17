@@ -20,9 +20,10 @@
         <module>ms-config-server</module>
         <module>ms-eureka-server</module>
         <module>ms-catalogo-service</module>
-        <module>ms-producto-service</module>
-        <module>ms-cliente-service</module>
-        <module>ms-pedido-service</module>
+        <module>ms-inventario-service</module>
+        <module>ms-caja-service</module>
+        <module>ms-compra-service</module>
+        <module>ms-venta-service</module>
         <module>ms-gateway-server</module>
     </modules>
 

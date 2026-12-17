@@ -1,14 +1,16 @@
 <header class="site-header">
   <div class="header-inner">
-    <a routerLink="/categorias" class="brand">
-      <span class="brand-mark" aria-hidden="true">M</span>
-      <span>Manufactura</span>
+    <a routerLink="/productos" class="brand">
+      <span class="brand-mark" aria-hidden="true">C</span>
+      <span>Tienda de chocolates</span>
     </a>
     <nav aria-label="Secciones">
       <a routerLink="/categorias" routerLinkActive="active" ariaCurrentWhenActive="page">Categorías</a>
       <a routerLink="/productos" routerLinkActive="active" ariaCurrentWhenActive="page">Productos</a>
-      <a routerLink="/clientes" routerLinkActive="active" ariaCurrentWhenActive="page">Clientes</a>
-      <a routerLink="/pedidos" routerLinkActive="active" ariaCurrentWhenActive="page">Pedidos</a>
+      <a routerLink="/inventario" routerLinkActive="active" ariaCurrentWhenActive="page">Inventario</a>
+      <a routerLink="/caja" routerLinkActive="active" ariaCurrentWhenActive="page">Caja</a>
+      <a routerLink="/compras" routerLinkActive="active" ariaCurrentWhenActive="page">Compras</a>
+      <a routerLink="/ventas" routerLinkActive="active" ariaCurrentWhenActive="page">Ventas</a>
     </nav>
   </div>
   @if (carga.cargando()) {

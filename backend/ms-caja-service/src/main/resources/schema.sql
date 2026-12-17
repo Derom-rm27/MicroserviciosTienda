@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS movimiento_caja (
+    referencia VARCHAR(100) PRIMARY KEY,
+    tipo VARCHAR(8) NOT NULL CHECK (tipo IN ('INGRESO', 'EGRESO')),
+    importe NUMERIC(18,2) NOT NULL CHECK (importe >= 0),
+    concepto VARCHAR(150) NOT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

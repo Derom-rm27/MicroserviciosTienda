@@ -1,26 +1,22 @@
 import { Routes } from '@angular/router';
 
+const operaciones = () => import('./pages/chocolates/operaciones-page').then((m) => m.OperacionesPage);
+
 export const routes: Routes = [
   {
     path: 'categorias',
-    title: 'Categorías | Manufactura',
+    title: 'Categorías | Tienda de chocolates',
     loadComponent: () => import('./pages/categoria/categoria-page').then((m) => m.CategoriaPage),
   },
   {
     path: 'productos',
-    title: 'Productos | Manufactura',
+    title: 'Productos | Tienda de chocolates',
     loadComponent: () => import('./pages/producto/producto-page').then((m) => m.ProductoPage),
   },
-  {
-    path: 'clientes',
-    title: 'Clientes | Manufactura',
-    loadComponent: () => import('./pages/cliente/cliente-page').then((m) => m.ClientePage),
-  },
-  {
-    path: 'pedidos',
-    title: 'Pedidos | Manufactura',
-    loadComponent: () => import('./pages/pedido/pedido-page').then((m) => m.PedidoPage),
-  },
-  { path: '', pathMatch: 'full', redirectTo: 'categorias' },
-  { path: '**', redirectTo: 'categorias' },
+  { path: 'inventario', title: 'Inventario', loadComponent: operaciones, data: { seccion: 'inventario' } },
+  { path: 'caja', title: 'Caja', loadComponent: operaciones, data: { seccion: 'caja' } },
+  { path: 'compras', title: 'Compras', loadComponent: operaciones, data: { seccion: 'compra' } },
+  { path: 'ventas', title: 'Ventas', loadComponent: operaciones, data: { seccion: 'venta' } },
+  { path: '', pathMatch: 'full', redirectTo: 'productos' },
+  { path: '**', redirectTo: 'productos' },
 ];

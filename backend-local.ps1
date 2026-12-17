@@ -3,6 +3,7 @@ param(
     [ValidateSet('Iniciar', 'Detener', 'Estado')]
     [string] $Accion = 'Iniciar',
     [switch] $SinCompilar,
+    [switch] $ConfiguracionLocal,
     [int[]] $Puertos
 )
 
@@ -14,15 +15,16 @@ $servicios = [ordered]@{
     'ms-eureka-server' = 8761
     'ms-catalogo-service' = 8081
     'ms-catalogo-service-8082' = 8082
-    'ms-producto-service' = 8083
-    'ms-cliente-service' = 8084
-    'ms-pedido-service' = 8085
+    'ms-inventario-service' = 8083
+    'ms-caja-service' = 8084
+    'ms-compra-service' = 8085
+    'ms-venta-service' = 8086
     'ms-gateway-server' = 8080
 }
-$cuentasMySql = @{
-    'ms-producto-service' = 'producto'
-    'ms-cliente-service' = 'cliente'
-    'ms-pedido-service' = 'pedido'
+$cuentasSql = @{
+    'ms-inventario-service' = 'inventario'
+    'ms-caja-service' = 'caja'
+    'ms-compra-service' = 'compra'
 }
 
 if ($Puertos) {
@@ -116,6 +118,25 @@ function Iniciar-Servicio([string] $Nombre, [hashtable] $Variables) {
     }
 }
 
+function Iniciar-MongoLocal {
+    if ($env:MANUFACTURA_VENTA_MONGODB_URI) { return }
+    if (Get-NetTCPConnection -State Listen -LocalPort 27017 -ErrorAction SilentlyContinue) { return }
+    $mongod = (Get-Command mongod.exe -ErrorAction SilentlyContinue).Source
+    if (!$mongod) { $mongod = Join-Path $env:LOCALAPPDATA 'Manufactura\mongodb\bin\mongod.exe' }
+    if (!(Test-Path -LiteralPath $mongod)) { throw 'Instala MongoDB o define MANUFACTURA_VENTA_MONGODB_URI.' }
+    $datos = Join-Path $env:LOCALAPPDATA 'Manufactura\mongo-data'
+    $registro = Join-Path $runtime 'mongodb.log'
+    New-Item -ItemType Directory -Path $datos -Force | Out-Null
+    $argumentos = '--dbpath "{0}" --logpath "{1}" --logappend --bind_ip 127.0.0.1 --port 27017' -f $datos, $registro
+    $proceso = Start-Process -FilePath $mongod -ArgumentList $argumentos -WindowStyle Hidden -PassThru
+    for ($intento = 0; $intento -lt 30; $intento++) {
+        if ($proceso.HasExited) { throw "MongoDB se cerró. Revisa $registro." }
+        if (Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort 27017 -OwningProcess $proceso.Id -ErrorAction SilentlyContinue) { return }
+        Start-Sleep -Seconds 1
+    }
+    throw "MongoDB no abrió el puerto 27017. Revisa $registro."
+}
+
 New-Item -ItemType Directory -Path $runtime -Force | Out-Null
 $bloqueo = [IO.File]::Open((Join-Path $runtime 'backend.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
@@ -134,8 +155,9 @@ try {
         return
     }
 
-    $usaMySql = @($servicios.Keys | Where-Object { $cuentasMySql.ContainsKey($_) }).Count -gt 0
+    $usaMySql = 'ms-inventario-service' -in $servicios.Keys -or 'ms-compra-service' -in $servicios.Keys
     . (Join-Path $PSScriptRoot 'entorno-local.ps1') -SinMySQL:(!$usaMySql)
+    if ('ms-venta-service' -in $servicios.Keys) { Iniciar-MongoLocal }
 
     $existentes = @{}
     foreach ($servicio in $servicios.GetEnumerator()) {
@@ -177,6 +199,15 @@ try {
         MANUFACTURA_CONFIG_PASSWORD = $config.GetNetworkCredential().Password
         MANUFACTURA_CONFIG_URL = 'http://127.0.0.1:7070'
     }
+    $configVariables = $comunes
+    if ($ConfiguracionLocal) {
+        $rama = & git -C $PSScriptRoot branch --show-current
+        if ($LASTEXITCODE -ne 0 -or !$rama) { throw 'La configuración local necesita una rama Git activa.' }
+        $configVariables = $comunes + @{
+            MANUFACTURA_CONFIG_GIT_URI = ([uri]($PSScriptRoot + [IO.Path]::DirectorySeparatorChar)).AbsoluteUri
+            MANUFACTURA_CONFIG_GIT_BRANCH = $rama
+        }
+    }
     $basico = [Text.Encoding]::UTF8.GetBytes("$($config.UserName):$($config.GetNetworkCredential().Password)")
     $cabecerasConfig = @{ Authorization = 'Basic ' + [Convert]::ToBase64String($basico) }
 
@@ -187,6 +218,7 @@ try {
             $variables = $comunes
             $cabeceras = @{}
             if ($nombre -eq 'ms-config-server') {
+                $variables = $configVariables
                 $cabeceras = $cabecerasConfig
             } elseif ($nombre -in 'ms-catalogo-service', 'ms-catalogo-service-8082') {
                 $catalogo = Import-Clixml -LiteralPath (Join-Path $credenciales 'catalogo.xml')
@@ -195,8 +227,8 @@ try {
                     MANUFACTURA_CATALOGO_DB_PASSWORD = $catalogo.GetNetworkCredential().Password
                     PORT = [string]$servicio.Value
                 }
-            } elseif ($cuentasMySql.ContainsKey($nombre)) {
-                $cuenta = $cuentasMySql[$nombre]
+            } elseif ($cuentasSql.ContainsKey($nombre)) {
+                $cuenta = $cuentasSql[$nombre]
                 $acceso = Import-Clixml -LiteralPath (Join-Path $credenciales "$cuenta.xml")
                 $prefijo = 'MANUFACTURA_' + $cuenta.ToUpperInvariant() + '_DB_'
                 $variables = $comunes + @{}
@@ -216,8 +248,10 @@ try {
         if (!$Puertos) {
             Esperar-HTTP 'http://127.0.0.1:8080/categoria' @{}
             Esperar-HTTP 'http://127.0.0.1:8080/producto' @{}
-            Esperar-HTTP 'http://127.0.0.1:8080/cliente' @{}
-            Esperar-HTTP 'http://127.0.0.1:8080/pedido' @{}
+            Esperar-HTTP 'http://127.0.0.1:8080/inventario' @{}
+            Esperar-HTTP 'http://127.0.0.1:8080/caja/saldo' @{}
+            Esperar-HTTP 'http://127.0.0.1:8080/compra' @{}
+            Esperar-HTTP 'http://127.0.0.1:8080/venta' @{}
         }
         Mostrar-Estado
     } catch {

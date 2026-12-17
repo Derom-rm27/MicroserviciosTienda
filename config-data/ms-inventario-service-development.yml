@@ -1,0 +1,17 @@
+server:
+  port: 8083
+
+spring:
+  datasource:
+    url: "${MANUFACTURA_INVENTARIO_JDBC_URL:jdbc:mysql://127.0.0.1:3306/ms_inventario?sslMode=REQUIRED}"
+    username: ${MANUFACTURA_INVENTARIO_DB_USER}
+    password: ${MANUFACTURA_INVENTARIO_DB_PASSWORD}
+    hikari:
+      minimum-idle: 1
+  sql:
+    init:
+      mode: always
+
+springdoc:
+  swagger-ui:
+    path: /doc/swagger-ui.html

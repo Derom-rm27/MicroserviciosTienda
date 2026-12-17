@@ -3,6 +3,7 @@ package com.ejemplo.mscatalogo.service;
 import com.ejemplo.mscatalogo.entity.Categoria;
 import com.ejemplo.mscatalogo.repository.CategoriaRepository;
 import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -43,5 +44,10 @@ public class CategoriaService {
     @Transactional
     public void eliminar(Integer id) {
         categorias.delete(buscar(id));
+        try {
+            categorias.flush();
+        } catch (DataIntegrityViolationException error) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La categoría tiene productos registrados", error);
+        }
     }
 }

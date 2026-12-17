@@ -1,0 +1,112 @@
+<div class="page-heading">
+  <h1>{{ config.titulo }}</h1>
+  <p>{{ config.descripcion }}</p>
+</div>
+
+<div class="crud-layout">
+  <section class="panel table-panel" aria-labelledby="lista-operaciones">
+    <header class="panel-heading">
+      <div>
+        <h2 id="lista-operaciones">{{ seccion === 'inventario' ? 'Existencias' : 'Movimientos registrados' }}</h2>
+        @if (saldo() !== null) {
+          <p>Saldo {{ saldo() | currency:'PEN':'S/' }}</p>
+        }
+      </div>
+      <button type="button" class="button button-secondary" (click)="cargar()" [disabled]="cargando()">Actualizar lista</button>
+    </header>
+    @if (error()) {
+      <p class="table-message">No se pudo cargar la lista.</p>
+    } @else if (cargando()) {
+      <p class="table-message">Cargando registros…</p>
+    } @else if (registros().length === 0) {
+      <p class="table-message">Aún no hay registros.</p>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ seccion === 'caja' ? 'Concepto' : 'Producto' }}</th>
+              @if (seccion === 'inventario') {
+                <th scope="col">Stock</th>
+              } @else {
+                <th scope="col">Importe</th>
+                <th scope="col">{{ seccion === 'caja' ? 'Tipo' : 'Estado' }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (registro of registros(); track registro.referencia ?? registro.productoId) {
+              <tr>
+                <th scope="row" class="record-name">
+                  {{ nombre(registro) }}
+                  @if (registro.proveedor) { <span class="table-detail">{{ registro.proveedor }}</span> }
+                  @if (registro.cantidad) { <span class="table-detail">{{ registro.cantidad }} unidades</span> }
+                  @if (registro.referencia) { <span class="table-detail">{{ registro.referencia }}</span> }
+                </th>
+                @if (seccion === 'inventario') {
+                  <td>{{ registro.stock }}</td>
+                } @else {
+                  <td>{{ (registro.total ?? registro.importe) | currency:'PEN':'S/' }}</td>
+                  <td>{{ registro.estado ?? registro.tipo }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="panel form-panel" aria-labelledby="nueva-operacion">
+    <h2 id="nueva-operacion">{{ config.accion }}</h2>
+    <form #formulario="ngForm" (ngSubmit)="formulario.valid && guardar()">
+      <div class="field">
+        <label for="referencia">Referencia</label>
+        <input id="referencia" name="referencia" [(ngModel)]="referencia" maxlength="64" required>
+      </div>
+      @if (seccion === 'caja') {
+        <div class="field">
+          <label for="concepto">Concepto</label>
+          <input id="concepto" name="concepto" [(ngModel)]="concepto" maxlength="150" required>
+        </div>
+        <div class="field">
+          <label for="tipo">Tipo</label>
+          <select id="tipo" name="tipo" [(ngModel)]="tipo">
+            <option value="INGRESO">Ingreso</option><option value="EGRESO">Egreso</option>
+          </select>
+        </div>
+      } @else {
+        <div class="field">
+          <label for="producto">Producto</label>
+          <select id="producto" name="producto" [(ngModel)]="productoId" required>
+            <option [ngValue]="null">Selecciona un producto</option>
+            @for (producto of productos(); track producto.id) {
+              <option [ngValue]="producto.id">{{ producto.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="cantidad">{{ seccion === 'inventario' ? 'Ajuste en unidades' : 'Cantidad' }}</label>
+          <input id="cantidad" name="cantidad" type="number" step="1"
+                 [min]="seccion === 'inventario' ? -2147483647 : 1" [(ngModel)]="cantidad" required>
+        </div>
+      }
+      @if (seccion === 'compra') {
+        <div class="field">
+          <label for="proveedor">Proveedor</label>
+          <input id="proveedor" name="proveedor" [(ngModel)]="proveedor" maxlength="100" required>
+        </div>
+      }
+      @if (seccion === 'compra' || seccion === 'caja') {
+        <div class="field">
+          <label for="valor">{{ seccion === 'compra' ? 'Costo unitario (S/)' : 'Importe (S/)' }}</label>
+          <input id="valor" name="valor" type="number" [min]="seccion === 'compra' ? 0.01 : 0"
+                 step="0.01" [(ngModel)]="valor" required>
+        </div>
+      }
+      <div class="form-actions">
+        <button type="submit" class="button button-primary" [disabled]="guardando() || formulario.invalid">{{ config.accion }}</button>
+      </div>
+    </form>
+  </section>
+</div>

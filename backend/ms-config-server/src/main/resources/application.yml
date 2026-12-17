@@ -11,7 +11,8 @@ spring:
         accept-empty: false
         git:
           uri: ${MANUFACTURA_CONFIG_GIT_URI:https://github.com/Derom-rm27/MicroserviciosTienda.git}
-          default-label: main
+          default-label: ${MANUFACTURA_CONFIG_GIT_BRANCH:main}
+          try-master-branch: false
           search-paths: config-data
           clone-on-start: true
   security:

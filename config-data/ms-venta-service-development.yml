@@ -1,0 +1,30 @@
+server:
+  port: 8086
+
+spring:
+  mongodb:
+    uri: "${MANUFACTURA_VENTA_MONGODB_URI:mongodb://127.0.0.1:27017/ms_venta}"
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        minimum-number-of-calls: 5
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        ignore-exceptions:
+          - feign.FeignException$NotFound
+          - feign.FeignException$Conflict
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 3s
+
+springdoc:
+  swagger-ui:
+    path: /doc/swagger-ui.html
